@@ -2,7 +2,6 @@
 # THESIS — Gut Microbiome NCD Pipeline
 # Mathilde Paumier
 #
-# =============================================================================
 # SCRIPT 3 — ML PREPARATION
 # Cross-disease classification : CRC vs T2D vs ACVD vs Control
 # Strategy : Random Forest (ranger) + Elastic Net (SIAMCAT) | LODO cross-disease
