@@ -5,57 +5,63 @@
 # Author  : Mathilde Paumier
 #
 # PURPOSE
-#   Part A: post-hoc statistical tests on Script 4 outputs, run per scenario
-#           (no_covar / covar / covar_batch) where relevant
+#   Part A: post-hoc statistical tests on Script 4 outputs. DeLong and
+#           RF/EN agreement are run per scenario (no_covar / covar /
+#           covar_batch); differential abundance and effect sizes are
+#           independent of the scenarios.
 #   Part B: HUMAnN MetaCyc pathway integration (differential pathways, and
-#           pathways carried by the biomarker species)
+#           pathways carried by the biomarker species).
 #
 # METHODS
-#   - DeLong test: pairwise AUROC comparison (RF / EN / SVM) on the same test
-#     set, per scenario x fold. BH correction across all comparisons.
+#   - DeLong test: pairwise AUROC comparison (RF vs EN, RF vs SVM, EN vs SVM)
+#     on the same test set, per scenario x fold. BH correction applied across
+#     all scenario x fold x pair comparisons.
 #   - RF vs EN direction of effect: sign of the mean CLR difference between
-#     cases and controls, compared with the sign of the mean EN weight.
-#   - Wilcoxon + BH-FDR on CLR abundances: model-free robustness check, since
-#     permutation importance may underdetect low-abundance taxa on sparse data.
-#     Independent of the scenarios.
+#     cases and controls (RF side), compared with the sign of the mean EN
+#     weight across folds, for the shared RF∩EN candidates of each scenario.
+#   - Wilcoxon + BH-FDR on CLR abundances (per disease vs Control): model-free
+#     robustness check, since permutation importance may underdetect
+#     low-abundance taxa on sparse CLR data.
 #   - Cliff's delta: effect size for the final biomarker list
-#     (BIOMARKER_SPECIES), independent of the scenarios.
-#   - Pathways: differential abundance on unstratified HUMAnN pathways, and
-#     stratified rows to link each biomarker species to the pathways it carries,
-#     then cross-referenced.
+#     (BIOMARKER_SPECIES), per disease vs Control.
+#   - Pathways: Wilcoxon + BH-FDR on CLR-transformed unstratified HUMAnN
+#     pathways; stratified rows used to link each biomarker species to the
+#     pathways it carries; both results are then cross-referenced.
 #   - SHAP not used: interpretation relies on RF permutation importance and
 #     EN weights (Script 4). SVM is used for performance comparison only.
 #
 # PIPELINE
-#   S5.1   Load Script 3/4 outputs (per scenario) + BIOMARKER_SPECIES
-#   S5.1b  CLR helper and full CLR matrix; species-name mapping helper
-#   --- Part A ---
-#   S5.2   DeLong pairwise AUROC comparisons
-#   S5.3   RF vs EN direction-of-effect agreement
-#   S5.4   Differential abundance of taxa (Wilcoxon + FDR)
-#   S5.5   Effect sizes (Cliff's delta)
-#   --- Part B ---
-#   S5.6   Load HUMAnN pathway table
-#   S5.7   Differential pathway abundance (unstratified)
-#   S5.8   Pathways carried by biomarker species (stratified)
-#   S5.9   Cross-reference biomarker pathways x differential pathways
-#   S5.10  Execution summary
+#   S5.1   Load Script 3/4 outputs (per scenario) + define BIOMARKER_SPECIES
+#   S5.1B  CLR helper + full CLR matrix; species-name mapping helper
+#   --- Part A: post-hoc statistical tests ---
+#   S5.2   DeLong pairwise AUROC comparisons (per scenario)
+#   S5.4   RF vs EN direction-of-effect agreement (per scenario)
+#   S5.5   Differential abundance of taxa (Wilcoxon + FDR)
+#   S5.6   Effect sizes (Cliff's delta) for final biomarker candidates
+#   --- Part B: HUMAnN pathway integration ---
+#   S5.7   Load HUMAnN pathway abundance table
+#   S5.8   Differential pathway abundance (unstratified, CLR + Wilcoxon + FDR)
+#   S5.9   Pathways carried by biomarker species (stratified rows)
+#   S5.10  Cross-reference: biomarker pathways x differential pathways
+#   S5.11  Execution summary and list of saved files
 #
 # DEPENDS ON (data/processed/)
-#   03_X_ml.rds, 03_y_ml.rds, 03_meta_ml.rds   (meta: y_label)
+#   03_X_ml.rds | 03_y_ml.rds | 03_meta_ml.rds      (meta column: y_label)
 #   04_lodo_results_[scenario].rds
-#   04_rf_importance_[scenario].rds | 04_en_importance_[scenario].rds
+#   04_rf_importance_[scenario].rds
+#   04_en_importance_[scenario].rds
 #   04_shared_biomarker_candidates_[scenario].csv
 #   01_merged_pathways.rds   (SummarizedExperiment, assay "pathway_abundance")
 #
 # OUTPUTS (data/processed/)
-#   05_delong_tests_[scenario].csv | 05_delong_tests_all_scenarios.csv
-#   05_rf_en_agreement_[scenario].csv | 05_rf_en_agreement_all_scenarios.csv
-#   05_differential_abundance_taxa.csv
-#   05_biomarker_effect_sizes.csv
-#   05_pathway_differential_abundance.csv
-#   05_biomarker_pathway_links.csv
-#   05_biomarker_pathway_crossref.csv
+#   S5.2  : 05_delong_tests_[scenario].csv | 05_delong_tests_all_scenarios.csv
+#   S5.4  : 05_rf_en_agreement_[scenario].csv | 05_rf_en_agreement_all_scenarios.csv
+#   S5.5  : 05_differential_abundance_taxa.csv
+#   S5.6  : 05_biomarker_effect_sizes.csv
+#   S5.8  : 05_pathway_differential_abundance.csv
+#   S5.9  : 05_biomarker_pathway_links.csv
+#   S5.10 : 05_biomarker_pathway_crossref.csv
+#   (no figures are produced in this script)
 # =============================================================================
 
 
