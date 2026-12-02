@@ -106,10 +106,9 @@ Approved by the Cranfield University Research Ethics System (CURES/28123/2026). 
 
 > Paumier, M. (2026). *Integrative Machine Learning of the Gut Microbiome for Cross-Disease Prediction and Shared Biomarker Discovery in Non-Communicable Diseases*. MSc thesis, Cranfield University.
 
-## License
-
-[Choose a license, e.g. MIT, and add a LICENSE file.]
+This work has not been published in a peer-reviewed journal.
 
 ## Acknowledgements
 
-AI tools were used for language editing, coding assistance and grammar checking, in accordance with Cranfield University's guidelines on the responsible use of AI.
+Supervised by Prof. Frederic Coulon and Dr Maria Anastasiadi (Cranfield University). AI tools were used for coding assistance, language editing and grammar checking, in accordance with Cranfield University's guidelines on the responsible use of AI.
+
