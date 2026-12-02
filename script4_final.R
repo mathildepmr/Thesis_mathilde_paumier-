@@ -127,7 +127,7 @@ cat(sprintf("Batch column used: '%s' (%d distinct studies)\n\n",
 
 
 # -----------------------------------------------------------------------------
-# S4.2 — CLR TRANSFORMATION FUNCTIONS (applied per fold)
+# S4.2a — CLR TRANSFORMATION FUNCTIONS (applied per fold)
 # -----------------------------------------------------------------------------
 
 cat("=== S4.2: CLR transformation functions (applied inside each fold) ===\n")
@@ -154,7 +154,7 @@ cat("CLR functions defined (per-sample pseudocount, applied inside fold).\n\n")
 
 
 # -----------------------------------------------------------------------------
-# NEW — S4.2b: BATCH CORRECTION FUNCTION (per-study mean-centering)
+# S4.2b: BATCH CORRECTION FUNCTION (per-study mean-centering)
 # -----------------------------------------------------------------------------
 
 cat("=== S4.2b: Batch correction function (per-study centering in CLR space) ===\n")
@@ -271,7 +271,7 @@ CLINICAL_COVARS <- c("age", "gender", "BMI")
 
 
 # -----------------------------------------------------------------------------
-# NEW — S4.4: SCENARIOS + TRAINING FUNCTION BY FOLD/SCENARIO
+#  S4.4a: SCENARIOS + TRAINING FUNCTION BY FOLD/SCENARIO
 # -----------------------------------------------------------------------------
 
 cat("=== S4.4: Definition of scenarios ===\n")
@@ -748,7 +748,7 @@ for (scenario_name in names(SCENARIOS)) {
 
 
 # -----------------------------------------------------------------------------
-# S4.5 — AUROC SUMMARY TABLE (all scenarios combined)
+# S4.5a — AUROC SUMMARY TABLE (all scenarios combined)
 # -----------------------------------------------------------------------------
 
 cat("\n=== S4.5: AUROC summary (all scenarios) ===\n")
@@ -1040,7 +1040,7 @@ if (length(shared_biomarkers_summary) > 0) {
 
 
 # -----------------------------------------------------------------------------
-# NEW — S4.7c: TOP-N THRESHOLD SENSITIVITY ANALYSIS
+# S4.7c: TOP-N THRESHOLD SENSITIVITY ANALYSIS
 # -----------------------------------------------------------------------------
 #
 # Motivation: TOP_N = 30 (above) is the PRIMARY threshold, fixed a priori,
