@@ -8,7 +8,7 @@
 # 
 #
 # Pipeline steps:
-#   A1-A3 - Cohort overview (sample counts, geography, case/control balance)
+#   S1.1-3 - Cohort overview (sample counts, geography, case/control balance)
 #   S2.1  - Descriptive statistics
 #     a - sparsity
 #     b - prevalence vs abundance per taxon (coloured by disease group)
@@ -118,7 +118,7 @@ disease_colors <- c(
 
 
 # =============================================================================
-# A1 - Cases vs healthy controls across cohorts
+# 1.1 - Cases vs healthy controls across cohorts
 # =============================================================================
 
 cat("=== A1: Cohort overview barplot ===\n")
@@ -165,7 +165,7 @@ cat("[A1] Saved.\n\n")
 
 
 # =============================================================================
-# A2 - Geographic origin of samples by cohort
+# 1.2 - Geographic origin of samples by cohort
 # =============================================================================
 
 cat("=== A2: Geographic origin heatmap ===\n")
@@ -214,7 +214,7 @@ if (is.na(country_col)) {
 
 
 # =============================================================================
-# A3 - Cases vs Controls per cohort, faceted by disease group
+# 1.3 - Cases vs Controls per cohort, faceted by disease group
 # =============================================================================
 
 cat("=== A3: Cases vs Controls per cohort ===\n")
@@ -967,7 +967,7 @@ ggsave(file.path(figures_dir, "S2.6d_PCoA_facet_by_disease_CaseControl.png"),
 cat("[S2.6c/d] Saved.\n\n")
 
 # =============================================================================
-# SAVE OUTPUTS (main pipeline, unchanged)
+# S2.7 SAVE OUTPUTS (main pipeline, unchanged)
 # =============================================================================
 
 cat("=== SAVING OUTPUTS ===\n")
