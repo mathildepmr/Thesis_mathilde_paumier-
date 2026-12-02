@@ -2,7 +2,7 @@
 # SCRIPT 1 : Download & Label Cleaning
 # Thesis : Integrative ML of gut microbiome for cross-disease prediction
 # Diseases : CRC (5 cohorts), T2D (2 cohorts), ACVD (1 cohort)
-# Author   : Mathilde
+# Author   : Mathilde Paumier
 # =============================================================================
 
 # -----------------------------------------------------------------------------
