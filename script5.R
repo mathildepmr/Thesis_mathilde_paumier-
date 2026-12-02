@@ -1,68 +1,61 @@
 # =============================================================================
-# THESIS — Gut Microbiome NCD Pipeline
-# Mathilde Paumier
+# SCRIPT 5 — DOWNSTREAM ANALYSIS: post-hoc statistics + HUMAnN pathways
+# Thesis  : Integrative ML of the gut microbiome for cross-disease prediction
+# Diseases: CRC (5 cohorts), T2D (2 cohorts), ACVD (1 cohort)
+# Author  : Mathilde Paumier
 #
-# =============================================================================
-# SCRIPT 5 — DOWNSTREAM ANALYSIS (v2 — corrected for Script 4's 3-scenario structure)
-# Part A : Post-hoc statistical tests on Script 4 outputs
-#          (DeLong AUROC comparison, RF/EN direction agreement,
-#           differential abundance robustness check, effect sizes)
-# Part B : HUMAnN MetaCyc pathway integration
-#          (differential pathway abundance + linking biomarker taxa to
-#           the pathways they carry)
+# PURPOSE
+#   Part A: post-hoc statistical tests on Script 4 outputs, run per scenario
+#           (no_covar / covar / covar_batch) where relevant
+#   Part B: HUMAnN MetaCyc pathway integration (differential pathways, and
+#           pathways carried by the biomarker species)
 #
-# CHANGELOG v2 :
-#   - FIXED : Script 4 now saves per-scenario outputs
-#     (04_lodo_results_[scenario].rds, 04_rf_importance_[scenario].rds,
-#     04_en_importance_[scenario].rds, 04_shared_biomarker_candidates_[scenario].csv).
-#     v1 of this script tried to load unsuffixed filenames that no longer
-#     exist and would fail at S5.1. S5.2 (DeLong) and S5.4 (RF/EN direction)
-#     are now run per scenario (no_covar / covar / covar_batch), consistent
-#     with the 3-scenario design and with the Methods section describing
-#     biomarker stability across scenarios.
-#   - FIXED : S5.4 direction-of-effect now uses X_clr_full (CLR-transformed)
-#     instead of raw X, consistent with the Methods text ("sign of the mean
-#     CLR difference between cases and controls").
-#   - S5.5 (Wilcoxon+FDR robustness check) and S5.6 (Cliff's delta) remain
-#     scenario-independent : S5.5 is a model-free check on the full CLR
-#     matrix, not tied to any scenario; S5.6 is run directly on the final
-#     BIOMARKER_SPECIES list (biological candidates retained for
-#     interpretation), not on a single scenario's shared_df.
-#   - Part B (HUMAnN) unchanged in logic, still keyed on BIOMARKER_SPECIES.
+# METHODS
+#   - DeLong test: pairwise AUROC comparison (RF / EN / SVM) on the same test
+#     set, per scenario x fold. BH correction across all comparisons.
+#   - RF vs EN direction of effect: sign of the mean CLR difference between
+#     cases and controls, compared with the sign of the mean EN weight.
+#   - Wilcoxon + BH-FDR on CLR abundances: model-free robustness check, since
+#     permutation importance may underdetect low-abundance taxa on sparse data.
+#     Independent of the scenarios.
+#   - Cliff's delta: effect size for the final biomarker list
+#     (BIOMARKER_SPECIES), independent of the scenarios.
+#   - Pathways: differential abundance on unstratified HUMAnN pathways, and
+#     stratified rows to link each biomarker species to the pathways it carries,
+#     then cross-referenced.
+#   - SHAP not used: interpretation relies on RF permutation importance and
+#     EN weights (Script 4). SVM is used for performance comparison only.
 #
-# Rationale (as discussed) :
-#   - DeLong test needed because you now have 3 correlated ROC curves per
-#     fold (RF/SVM/EN) and no test yet says whether RF beats EN/SVM
-#     significantly — now computed per scenario as well.
-#   - Differential abundance (Wilcoxon + FDR) is the complementary,
-#     model-free robustness check flagged earlier for the concern that
-#     permutation importance may underdetect low-abundance taxa due to
-#     CLR noise on sparse features.
-#   - Pathways come from HUMAnN (MetaCyc). Both a differential-abundance
-#     analysis on pathways AND a "which pathways does my biomarker
-#     species carry" analysis are done, then cross-referenced.
-#   - SHAP interpretation dropped : blocked locally by a gfortran/toolchain
-#     issue, and not essential for a M2/thèse-level analysis — RF
-#     permutation importance + EN SIAMCAT weights (both from Script 4)
-#     already carry the biomarker interpretation. SVM was never used for
-#     biomarker interpretation anyway (kernel trick precludes native
-#     coefficients); its role is performance comparison only, still
-#     covered by the DeLong test below.
+# PIPELINE
+#   S5.1   Load Script 3/4 outputs (per scenario) + BIOMARKER_SPECIES
+#   S5.1b  CLR helper and full CLR matrix; species-name mapping helper
+#   --- Part A ---
+#   S5.2   DeLong pairwise AUROC comparisons
+#   S5.3   RF vs EN direction-of-effect agreement
+#   S5.4   Differential abundance of taxa (Wilcoxon + FDR)
+#   S5.5   Effect sizes (Cliff's delta)
+#   --- Part B ---
+#   S5.6   Load HUMAnN pathway table
+#   S5.7   Differential pathway abundance (unstratified)
+#   S5.8   Pathways carried by biomarker species (stratified)
+#   S5.9   Cross-reference biomarker pathways x differential pathways
+#   S5.10  Execution summary
 #
+# DEPENDS ON (data/processed/)
+#   03_X_ml.rds, 03_y_ml.rds, 03_meta_ml.rds   (meta: y_label)
+#   04_lodo_results_[scenario].rds
+#   04_rf_importance_[scenario].rds | 04_en_importance_[scenario].rds
+#   04_shared_biomarker_candidates_[scenario].csv
+#   01_merged_pathways.rds   (SummarizedExperiment, assay "pathway_abundance")
 #
-# Depends on : 04_lodo_results_[scenario].rds |
-#              04_rf_importance_[scenario].rds |
-#              04_en_importance_[scenario].rds |
-#              04_shared_biomarker_candidates_[scenario].csv |
-#              03_X_ml.rds | 03_y_ml.rds | 03_meta_ml.rds |
-#              HUMAnN pathabundance table (external)
-# Outputs    : 05_delong_tests_[scenario].csv | 05_delong_tests_all_scenarios.csv |
-#              05_rf_en_agreement_[scenario].csv |
-#              05_differential_abundance_taxa.csv |
-#              05_biomarker_effect_sizes.csv |
-#              05_pathway_differential_abundance.csv |
-#              05_biomarker_pathway_links.csv |
-#              05_biomarker_pathways_crossref.csv
+# OUTPUTS (data/processed/)
+#   05_delong_tests_[scenario].csv | 05_delong_tests_all_scenarios.csv
+#   05_rf_en_agreement_[scenario].csv | 05_rf_en_agreement_all_scenarios.csv
+#   05_differential_abundance_taxa.csv
+#   05_biomarker_effect_sizes.csv
+#   05_pathway_differential_abundance.csv
+#   05_biomarker_pathway_links.csv
+#   05_biomarker_pathway_crossref.csv
 # =============================================================================
 
 
