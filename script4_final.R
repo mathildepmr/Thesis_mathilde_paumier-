@@ -1,64 +1,69 @@
 # =============================================================================
-# SCRIPT 4 — ML TRAINING: RF (ranger) + SVM-RBF (e1071) + Elastic Net (SIAMCAT)
-# LODO | Cross-disease classification: CRC vs T2D vs ACVD vs Control
+# SCRIPT 4 — ML TRAINING: LODO cross-disease classification
+# Models  : Random Forest (ranger) | SVM-RBF (e1071) | Elastic Net (SIAMCAT)
 # Thesis  : Integrative ML of the gut microbiome for cross-disease prediction
 # Diseases: CRC (5 cohorts), T2D (2 cohorts), ACVD (1 cohort)
 # Author  : Mathilde Paumier
 #
-# Comparison of 3 data preparation levels, in addition to
-# the existing RF/SVM/EN comparison:
+# DESIGN
+#   LODO = Leave-One-Disease-Out. Train on two diseases + controls, test on the
+#   held-out disease vs controls (binary Case/Control, metric = AUROC).
+#   CLR transformation is applied inside each fold (no leakage).
 #
-#   [A] no_covar    : microbial signal only (CLR), no clinical covariates
+# SCENARIOS (data preparation levels, compared for all 3 models)
+#   [A] no_covar    : microbial signal only (CLR)
 #   [B] covar       : + clinical covariates (age, gender, BMI)
-#   [C] covar_batch : + clinical covariates + batch correction (study)
+#   [C] covar_batch : + covariates + per-study mean-centering in CLR space
 #
-# Rationale for the method chosen for [C]:
-#   In this LODO design, disease and study are structurally confounded
-#   (each disease group mainly comes from its own cohorts -> see Script 2,
-#   where batch correction was previously excluded for this reason). A
-#   classical method such as ComBat/sva, which learns correction parameters
-#   from batches observed in the training set, cannot correct test studies
-#   in LODO because they are almost always unseen at training time.
-#   -> Selected solution: per-study mean-centering in CLR space, calculated
-#      INDEPENDENTLY on the training and test sets.
-#      Advantages:
-#        - applies to an unseen study (does not need to be learned from train;
-#          only its own mean is used)
-#        - label-blind: calculated only from features, with no train/test or
-#          label leakage
-#        - each curatedMetagenomicData study contains cases AND controls
-#          -> centering by study removes the mean technical/study effect
-#             while preserving the within-study case/control difference,
-#             which is the diagnostic signal of interest
-#      This is a simplified version of ComBat (without empirical Bayes
-#      shrinkage), consistent with approaches used in multi-cohort microbiome
-#      meta-analyses (see Wirbel et al. 2019 discussion of cohort effects).
-#      Acknowledged limitation: if a test study has very few samples, its own
-#      mean estimate may be noisy -> a minimum threshold is applied (n >= 3);
-#      otherwise the study is left uncorrected (logged).
+# BATCH CORRECTION RATIONALE (scenario C)
+#   - Disease and study are structurally confounded in LODO, and test studies
+#     are unseen at training time -> ComBat/sva cannot be used.
+#   - Per-study centering is computed independently on train and test, from
+#     features only (label-blind, no leakage).
+#   - Simplified ComBat (no empirical Bayes), cf. Wirbel et al. 2019.
+#   - Limitations: studies with n < 3 are left uncorrected; centering may also
+#     remove part of the disease signal if the case/control ratio differs
+#     between studies.
+#   - Script 2 batch correction (MMUPHin) is for comparison only and is NOT
+#     used here.
 #
-# NEW (session 13/08): S4.7c - sensitivity analysis of the top-N threshold
-#   used to define "consistent" biomarkers. Motivation: avoid selecting TOP_N
-#   a posteriori based on the obtained result (data dredging). Instead,
-#   several N values are tested and the number of shared RF∩EN features
-#   observed is compared with the number expected BY CHANCE if RF and EN
-#   ranked features independently (approximately N^2 / n_taxa_total).
-#   This provides a robustness argument for the thesis rather than relying
-#   on a single unjustified number. It does NOT affect the main threshold
-#   (TOP_N = 30, S4.7) used for downstream analyses (Script 5) — it is a
-#   complementary robustness check, not a replacement.
+# ROBUSTNESS CHECK
+#   S4.7c tests several top-N thresholds against the overlap expected by chance
+#   (~N^2 / n_taxa). The main threshold stays TOP_N = 30 (used in Script 5).
 #
+# PIPELINE
+#   S4.1  Load inputs from Script 3
+#   S4.2a  CLR functions (per fold)
+#   S4.2b Batch correction function (per-study centering)
+#   S4.3  Class balance check + confusion matrix function
+#   S4.4a  Scenario definitions + run_lodo_fold()
+#   S4.4b Main loop: scenarios x LODO folds
+#   S4.5  AUROC and confusion matrix summaries
+#   S4.6  AUROC figure (3 scenarios)
+#   S4.7a  RF/EN feature consistency across folds (TOP_N = 30)
+#   S4.7b Biomarker stability across scenarios
+#   S4.7c Top-N sensitivity analysis
+#   S4.8  RF importance heatmap (covar_batch)
+#   S4.9  Summary
 #
-# Depends on: 03_X_ml.rds | 03_y_ml.rds | 03_meta_ml.rds |
-#             03_lodo_folds_disease.rds
-#             (meta must contain a "study_name" column for batch correction)
-# Outputs:   04_lodo_results_[scenario].rds
-#            04_auroc_summary_all_scenarios.csv
-#            04_[rf|en]_importance_[scenario].rds
-#            04_[rf|en]_feature_consistency_[scenario].csv
-#            04_shared_biomarker_candidates_[scenario].csv
-#            04_topn_sensitivity_analysis.csv                 (NEW)
-#            figures/ML/S4.7c_topn_sensitivity.png             (NEW)
+# DEPENDS ON (data/processed/)
+#   03_X_ml.rds, 03_y_ml.rds, 03_meta_ml.rds, 03_lodo_folds_disease.rds
+#   meta columns: age, gender, BMI, study_name, y_label, disease_group_assigned
+#   folds fields: train_idx, test_idx, disease_left_out, fold_ok
+#
+# OUTPUTS
+#   data/processed/
+#     04_lodo_results_[scenario].rds
+#     04_rf_importance_[scenario].rds | 04_en_importance_[scenario].rds
+#     04_auroc_summary_all_scenarios.csv
+#     04_confusion_matrix_summary_all_scenarios.csv
+#     04_class_balance.csv
+#     04_[rf|en]_feature_consistency_[scenario].csv
+#     04_shared_biomarker_candidates_[scenario].csv
+#     04_biomarker_stability_across_scenarios.csv
+#     04_topn_sensitivity_analysis.csv
+#   models/   04_[rf|svm|siamcat]_[scenario]_[fold].rds
+#   figures/ML/  S4.6_*.png | S4.7c_*.png | S4.8_*.png
 # =============================================================================
 
 
