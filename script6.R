@@ -1,39 +1,60 @@
 # =============================================================================
-# THESIS — Gut Microbiome NCD Pipeline
-# Mathilde Paumier
+# SCRIPT 6 — BIOLOGICAL INTERPRETATION & SYNTHESIS
+# Thesis  : Integrative ML of the gut microbiome for cross-disease prediction
+# Diseases: CRC (5 cohorts), T2D (2 cohorts), ACVD (1 cohort)
+# Author  : Mathilde Paumier
 #
+# PURPOSE
+#   Synthesise the Script 5 outputs into thesis-ready tables, figures and a
+#   draft results narrative. No new statistical test is run here.
+#
+# CONTENT
+#   - Model performance synthesis: DeLong results summarised per
+#     scenario x disease x model pair (RF vs EN, RF vs SVM, EN vs SVM)
+#   - Master biomarker table: Wilcoxon + FDR (direction, adjusted p),
+#     Cliff's delta, RF/EN direction agreement per scenario
+#   - Pathway summary: biomarker-carried pathways that are also differentially
+#     abundant, grouped into functional categories
+#   - Draft results narrative (numbers pre-filled, sentences to be edited)
+#
+# NOTES
+#   - Each disease is tested in a single LODO fold, so every
+#     scenario x disease x comparison group in S6.2 contains one fold.
+#   - BIOMARKER_SPECIES is read from 05_biomarker_effect_sizes.csv (or from
+#     the RF/EN agreement table if empty); if both are empty, a default list
+#     of two species is used.
+#   - Empty Script 5 tables do not stop the script: S6.1 reports them as
+#     EMPTY or MISSING, and the corresponding columns of S6.3 are filled with NA.
+#
+# PIPELINE
+#   S6.1  Load Script 5 outputs + define BIOMARKER_SPECIES
+#   S6.2  Model performance synthesis (DeLong) + RF vs EN figure
+#   S6.3  Master biomarker summary table
+#   S6.4  Pathway summary by functional category + figure
+#   S6.5  Significant pathway counts per disease + figure
+#   S6.6  Draft results narrative
+#   S6.7  Summary of saved files
+#
+# DEPENDS ON (data/processed/)
+#   05_delong_tests_all_scenarios.csv
+#   05_rf_en_agreement_all_scenarios.csv
+#   05_differential_abundance_taxa.csv
+#   05_biomarker_effect_sizes.csv
+#   05_pathway_differential_abundance.csv
+#   05_biomarker_pathway_links.csv
+#   05_biomarker_pathway_crossref.csv
+#
+# OUTPUTS
+#   data/processed/
+#     S6.2 : 06_model_performance_summary.csv
+#     S6.3 : 06_biomarker_summary_table.csv
+#     S6.4 : 06_pathway_category_summary.csv
+#     S6.6 : 06_results_narrative_draft.txt
+#   figures/downstream/
+#     S6.2 : 06_rf_vs_en_auroc.png
+#     S6.4 : 06_pathway_categories.png
+#     S6.5 : 06_significant_pathway_counts.png
 # =============================================================================
-# SCRIPT 6 — BIOLOGICAL INTERPRETATION & DISCUSSION
-# Synthesizes every Script 5 output into thesis-ready tables and figures :
-#   - model performance synthesis (DeLong)
-#   - one master biomarker summary table (direction, Wilcoxon+FDR, Cliff's delta)
-#   - pathway-level narrative summary (biomarker-carried x diff. abundant)
-#   - figures for the thesis (forest-style AUROC plot, effect size plot,
-#     pathway counts per disease)
-#   - an auto-generated "results narrative" skeleton (numbers pre-filled,
-#     sentences to edit) to speed up thesis writing
-#
-# IMPORTANT : S6.3 (biomarker summary) depends on 05_rf_en_agreement_*.csv
-# and 05_biomarker_effect_sizes.csv from Script 5. As of the last Script 5
-# run these were EMPTY (BIOMARKER_SPECIES / shared_df naming mismatch —
-# see Script 5 header). S6.3 checks for this and will warn loudly rather
-# than silently producing an empty table — fix Script 5 (S5.4/S5.6) and
-# re-run it before trusting S6.3's output.
-#
-# Depends on : 05_delong_tests_all_scenarios.csv |
-#              05_rf_en_agreement_all_scenarios.csv |
-#              05_differential_abundance_taxa.csv |
-#              05_biomarker_effect_sizes.csv |
-#              05_pathway_differential_abundance.csv |
-#              05_biomarker_pathway_links.csv |
-#              05_biomarker_pathways_crossref.csv
-# Outputs    : 06_model_performance_summary.csv |
-#              06_biomarker_summary_table.csv |
-#              06_pathway_category_summary.csv |
-#              figures/downstream/06_*.png |
-#              06_results_narrative_draft.txt
-# =============================================================================
-
 
 # -----------------------------------------------------------------------------
 # 0. Packages
@@ -51,22 +72,6 @@ figures_dir <- "figures/downstream"
 dir.create(figures_dir, recursive = TRUE, showWarnings = FALSE)
 
 cat("=== SCRIPT 6 : Biological interpretation & discussion ===\n\n")
-
-# =============================================================================
-# SCRIPT 6: DOWNSTREAM SYNTHESIS & REPORTING (CORRECTED VERSION)
-# =============================================================================
-
-suppressPackageStartupMessages({
-  library(dplyr)
-  library(ggplot2)
-  library(tibble)
-})
-
-# Check / create output directories
-if (!exists("output_dir")) output_dir <- "data/processed"
-if (!exists("figures_dir")) figures_dir <- "figures/downstream"
-dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)
-dir.create(figures_dir, showWarnings = FALSE, recursive = TRUE)
 
 # -----------------------------------------------------------------------------
 # S6.1 — LOAD SCRIPT 5 OUTPUTS
