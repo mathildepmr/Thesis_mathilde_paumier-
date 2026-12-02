@@ -1,8 +1,9 @@
 # =============================================================================
-# THESIS — Gut Microbiome NCD Pipeline
-# Mathilde Paumier
-#
 # SCRIPT 3 — ML PREPARATION
+# Thesis  : Integrative ML of the gut microbiome for cross-disease prediction
+# Diseases: CRC (5 cohorts), T2D (2 cohorts), ACVD (1 cohort)
+# Author  : Mathilde Paumier
+
 # Cross-disease classification : CRC vs T2D vs ACVD vs Control
 # Strategy : Random Forest (ranger) + Elastic Net (SIAMCAT) | LODO cross-disease
 # Depends on : 02_abund_clr.rds | 02_meta_clean.rds | 02_batch_correction_needed.rds
