@@ -32,7 +32,7 @@ for (p in pkgs_cran) {
   }
 }
 
-# ---- Vérification que tout charge sans conflit ----
+# ---- Verify that everything loads without conflicts ----
 invisible(lapply(c(pkgs_cran, "curatedMetagenomicData", "TreeSummarizedExperiment"),
                  function(p) library(p, character.only = TRUE)))
 
