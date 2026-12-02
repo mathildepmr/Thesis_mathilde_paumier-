@@ -1,12 +1,11 @@
 # =============================================================================
-# THESIS — Gut Microbiome NCD Pipeline
-# Mathilde Paumier
-#
-# =============================================================================
 # SCRIPT 4 — ML TRAINING: RF (ranger) + SVM-RBF (e1071) + Elastic Net (SIAMCAT)
 # LODO | Cross-disease classification: CRC vs T2D vs ACVD vs Control
+# Thesis  : Integrative ML of the gut microbiome for cross-disease prediction
+# Diseases: CRC (5 cohorts), T2D (2 cohorts), ACVD (1 cohort)
+# Author  : Mathilde Paumier
 #
-# NEW (session 29/07): comparison of 3 data preparation levels, in addition to
+# Comparison of 3 data preparation levels, in addition to
 # the existing RF/SVM/EN comparison:
 #
 #   [A] no_covar    : microbial signal only (CLR), no clinical covariates
@@ -49,13 +48,6 @@
 #   (TOP_N = 30, S4.7) used for downstream analyses (Script 5) — it is a
 #   complementary robustness check, not a replacement.
 #
-# Fred's feedback already addressed (unchanged):
-#   [1] CLR applied WITHIN each LODO fold (train only) — no leakage
-#   [2] Bootstrap CI for each AUROC
-#   [3] Class balance checked and handled using class weights
-#   [4] Feature importance consistency assessed across the 3 folds
-#   [5] Clinical covariates (age, gender, BMI) train-only, excluded from
-#       biomarker consistency analysis
 #
 # Depends on: 03_X_ml.rds | 03_y_ml.rds | 03_meta_ml.rds |
 #             03_lodo_folds_disease.rds
